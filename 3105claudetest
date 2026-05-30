@@ -1,0 +1,1110 @@
+html
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HYD NEXUS — Hyderabad Digital Twin</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@300;400;500;600;700&family=Orbitron:wght@400;500;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;}
+  :root{
+    --neon:#00f5ff;--neon2:#ff6b35;--neon3:#7c3aed;--gold:#ffd700;
+    --dark:#030712;--dark2:#0a0f1e;--dark3:#0d1b2a;
+    --panel:rgba(0,20,40,0.85);--border:rgba(0,245,255,0.2);
+    --text:#c8e6ff;--textdim:#5a7a9a;
+  }
+  html,body{width:100%;height:100%;background:var(--dark);overflow:hidden;font-family:'Rajdhani',sans-serif;}
+  canvas#bg{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;}
+
+  /* LANDING */
+  #landing{
+    position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;
+    background:radial-gradient(ellipse at center,#040d1a 0%,#000 100%);
+    transition:opacity 1.2s ease;
+  }
+  #landing.fadeout{opacity:0;pointer-events:none;}
+  .earth-container{position:relative;width:220px;height:220px;margin-bottom:32px;}
+  #earthCanvas{border-radius:50%;box-shadow:0 0 60px rgba(0,100,255,0.4),0 0 120px rgba(0,100,255,0.15);}
+  .earth-ring{position:absolute;inset:-20px;border-radius:50%;border:1px solid rgba(0,245,255,0.3);animation:ring-pulse 2s ease-in-out infinite;}
+  .earth-ring2{position:absolute;inset:-40px;border-radius:50%;border:1px solid rgba(0,245,255,0.15);animation:ring-pulse 2s ease-in-out infinite .5s;}
+  @keyframes ring-pulse{0%,100%{transform:scale(1);opacity:.8}50%{transform:scale(1.05);opacity:.3}}
+  .landing-title{font-family:'Orbitron',sans-serif;font-size:56px;font-weight:900;letter-spacing:8px;
+    color:#fff;text-shadow:0 0 30px var(--neon),0 0 60px rgba(0,245,255,0.3);
+    margin-bottom:6px;text-align:center;}
+  .landing-sub{font-size:14px;letter-spacing:6px;color:var(--neon);text-transform:uppercase;margin-bottom:8px;font-weight:300;}
+  .landing-loc{font-size:12px;letter-spacing:4px;color:var(--textdim);margin-bottom:40px;}
+  .zoom-path{display:flex;align-items:center;gap:12px;margin-bottom:32px;font-size:13px;color:var(--textdim);letter-spacing:2px;}
+  .zoom-sep{color:var(--neon);opacity:0.6;}
+  .zoom-active{color:var(--neon);font-weight:600;}
+  #launchBtn{
+    font-family:'Orbitron',sans-serif;font-size:13px;letter-spacing:4px;font-weight:700;
+    color:var(--dark);background:var(--neon);border:none;padding:14px 40px;
+    cursor:pointer;position:relative;overflow:hidden;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);
+    transition:all .3s;
+  }
+  #launchBtn:hover{background:#fff;box-shadow:0 0 30px var(--neon);}
+  #launchBtn::before{content:'';position:absolute;inset:0;background:rgba(255,255,255,0.15);transform:translateX(-100%);transition:transform .4s;}
+  #launchBtn:hover::before{transform:translateX(100%);}
+  .launch-stats{display:flex;gap:32px;margin-top:28px;}
+  .ls{text-align:center;}
+  .ls-val{font-family:'Share Tech Mono',monospace;font-size:22px;color:var(--neon);line-height:1;}
+  .ls-lbl{font-size:10px;letter-spacing:3px;color:var(--textdim);margin-top:2px;}
+
+  /* MAIN APP */
+  #app{position:fixed;inset:0;z-index:10;display:none;flex-direction:column;overflow:hidden;}
+  #app.visible{display:flex;}
+
+  /* TOP BAR */
+  #topbar{
+    height:52px;background:rgba(2,8,20,0.95);border-bottom:1px solid var(--border);
+    display:flex;align-items:center;padding:0 20px;gap:16px;flex-shrink:0;
+    backdrop-filter:blur(20px);z-index:50;
+  }
+  .logo{font-family:'Orbitron',sans-serif;font-size:18px;font-weight:900;color:var(--neon);letter-spacing:3px;flex-shrink:0;}
+  .logo span{color:var(--neon2);}
+  .topbar-divider{width:1px;height:28px;background:var(--border);}
+  .nav-tabs{display:flex;gap:2px;flex:1;}
+  .nav-tab{
+    font-size:11px;letter-spacing:2px;font-weight:600;color:var(--textdim);
+    background:transparent;border:none;padding:8px 14px;cursor:pointer;
+    text-transform:uppercase;transition:all .2s;position:relative;font-family:'Rajdhani',sans-serif;
+  }
+  .nav-tab:hover{color:var(--neon);}
+  .nav-tab.active{color:var(--neon);}
+  .nav-tab.active::after{content:'';position:absolute;bottom:-1px;left:0;right:0;height:2px;background:var(--neon);}
+  .topbar-right{display:flex;align-items:center;gap:12px;margin-left:auto;flex-shrink:0;}
+  .tb-stat{text-align:right;}
+  .tb-val{font-family:'Share Tech Mono',monospace;font-size:13px;color:var(--neon);line-height:1.2;}
+  .tb-lbl{font-size:9px;letter-spacing:2px;color:var(--textdim);}
+  .live-dot{width:6px;height:6px;border-radius:50%;background:#00ff88;animation:blink 1s step-end infinite;flex-shrink:0;}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:0.2}}
+  .alert-btn{
+    font-size:10px;letter-spacing:2px;color:var(--neon2);border:1px solid rgba(255,107,53,0.4);
+    background:transparent;padding:5px 10px;cursor:pointer;font-family:'Rajdhani',sans-serif;font-weight:600;
+  }
+
+  /* MAIN LAYOUT */
+  #main{flex:1;display:flex;overflow:hidden;position:relative;}
+
+  /* CITY MAP */
+  #cityMap{
+    flex:1;position:relative;background:radial-gradient(ellipse at 55% 45%,#0a1628 0%,#030712 100%);
+    overflow:hidden;
+  }
+  #cityCanvas{position:absolute;inset:0;width:100%;height:100%;}
+
+  /* LEFT PANEL */
+  #leftPanel{
+    width:260px;background:var(--panel);border-right:1px solid var(--border);
+    display:flex;flex-direction:column;overflow-y:auto;flex-shrink:0;
+    backdrop-filter:blur(20px);
+  }
+  #leftPanel::-webkit-scrollbar{width:3px;}
+  #leftPanel::-webkit-scrollbar-thumb{background:var(--border);}
+
+  /* RIGHT PANEL */
+  #rightPanel{
+    width:280px;background:var(--panel);border-left:1px solid var(--border);
+    display:flex;flex-direction:column;overflow-y:auto;flex-shrink:0;
+    backdrop-filter:blur(20px);
+  }
+  #rightPanel::-webkit-scrollbar{width:3px;}
+  #rightPanel::-webkit-scrollbar-thumb{background:var(--border);}
+
+  /* BOTTOM BAR */
+  #bottomBar{
+    height:80px;background:rgba(2,8,20,0.95);border-top:1px solid var(--border);
+    display:flex;align-items:center;padding:0 20px;gap:16px;flex-shrink:0;
+    backdrop-filter:blur(20px);overflow:hidden;
+  }
+
+  /* PANEL COMPONENTS */
+  .panel-section{padding:14px 16px;border-bottom:1px solid rgba(0,245,255,0.07);}
+  .panel-header{font-family:'Orbitron',sans-serif;font-size:9px;letter-spacing:3px;
+    color:var(--textdim);text-transform:uppercase;margin-bottom:12px;display:flex;align-items:center;gap:6px;}
+  .panel-header::before{content:'';width:3px;height:10px;background:var(--neon);display:block;}
+
+  .metric-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+  .metric-card{background:rgba(0,245,255,0.04);border:1px solid var(--border);padding:10px 12px;position:relative;overflow:hidden;}
+  .metric-card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--neon),transparent);opacity:0.5;}
+  .metric-val{font-family:'Share Tech Mono',monospace;font-size:20px;color:var(--neon);line-height:1;}
+  .metric-val.warn{color:var(--neon2);}
+  .metric-val.good{color:#00ff88;}
+  .metric-lbl{font-size:9px;letter-spacing:2px;color:var(--textdim);margin-top:3px;}
+
+  .bar-row{margin-bottom:8px;}
+  .bar-label{display:flex;justify-content:space-between;font-size:10px;color:var(--textdim);margin-bottom:4px;letter-spacing:1px;}
+  .bar-label span:last-child{color:var(--neon);font-family:'Share Tech Mono',monospace;}
+  .bar-track{height:4px;background:rgba(0,245,255,0.08);border-radius:2px;overflow:hidden;}
+  .bar-fill{height:100%;border-radius:2px;transition:width 2s ease;}
+  .bf-cyan{background:linear-gradient(90deg,var(--neon),rgba(0,245,255,0.4));}
+  .bf-orange{background:linear-gradient(90deg,var(--neon2),rgba(255,107,53,0.4));}
+  .bf-green{background:linear-gradient(90deg,#00ff88,rgba(0,255,136,0.4));}
+  .bf-purple{background:linear-gradient(90deg,#a855f7,rgba(168,85,247,0.4));}
+
+  .landmark-item{
+    display:flex;align-items:center;gap:10px;padding:8px 10px;
+    background:rgba(0,245,255,0.03);border:1px solid transparent;
+    cursor:pointer;transition:all .2s;margin-bottom:4px;
+  }
+  .landmark-item:hover{border-color:var(--border);background:rgba(0,245,255,0.07);}
+  .lm-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+  .lm-name{font-size:12px;font-weight:600;color:var(--text);letter-spacing:1px;line-height:1;}
+  .lm-type{font-size:9px;color:var(--textdim);letter-spacing:1px;}
+  .lm-arrow{margin-left:auto;font-size:10px;color:var(--textdim);}
+
+  .weather-big{text-align:center;padding:16px 0;}
+  .weather-temp{font-family:'Orbitron',sans-serif;font-size:48px;font-weight:400;color:#fff;line-height:1;}
+  .weather-cond{font-size:13px;letter-spacing:3px;color:var(--neon);margin-top:4px;}
+  .weather-row{display:flex;justify-content:space-around;margin-top:12px;}
+  .wr-item{text-align:center;}
+  .wr-val{font-family:'Share Tech Mono',monospace;font-size:14px;color:var(--text);}
+  .wr-lbl{font-size:9px;letter-spacing:1px;color:var(--textdim);margin-top:2px;}
+
+  .aqi-container{display:flex;align-items:center;gap:14px;padding:4px 0;}
+  .aqi-gauge{position:relative;width:64px;height:64px;flex-shrink:0;}
+  .aqi-gauge svg{position:absolute;inset:0;}
+  .aqi-num{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+  .aqi-val{font-family:'Share Tech Mono',monospace;font-size:16px;color:var(--neon2);line-height:1;}
+  .aqi-u{font-size:8px;color:var(--textdim);}
+  .aqi-info{flex:1;}
+  .aqi-level{font-size:13px;font-weight:700;color:var(--neon2);letter-spacing:2px;}
+  .aqi-desc{font-size:10px;color:var(--textdim);line-height:1.4;margin-top:3px;}
+
+  .metro-line{margin-bottom:10px;}
+  .metro-header{display:flex;align-items:center;gap:8px;margin-bottom:6px;}
+  .metro-badge{font-size:9px;letter-spacing:2px;font-weight:700;padding:2px 8px;border-radius:2px;}
+  .metro-status{font-size:10px;color:#00ff88;margin-left:auto;letter-spacing:1px;}
+  .metro-status.delay{color:var(--neon2);}
+
+  .traffic-zone{display:flex;align-items:center;gap:10px;margin-bottom:7px;}
+  .tz-color{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
+  .tz-name{font-size:11px;color:var(--text);flex:1;letter-spacing:1px;}
+  .tz-bar{height:6px;background:rgba(255,255,255,0.06);border-radius:3px;flex:2;overflow:hidden;}
+  .tz-fill{height:100%;border-radius:3px;transition:width 2s;}
+  .tz-val{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--textdim);min-width:32px;text-align:right;}
+
+  .timeline-slider{width:100%;accent-color:var(--neon);margin:8px 0;}
+  .timeline-years{display:flex;justify-content:space-between;font-size:8px;letter-spacing:1px;color:var(--textdim);}
+  .time-display{font-family:'Share Tech Mono',monospace;font-size:18px;color:var(--neon);letter-spacing:2px;min-width:70px;}
+
+  /* AI PANEL */
+  #aiPanel{
+    position:absolute;bottom:90px;right:20px;width:300px;
+    background:rgba(2,8,20,0.96);border:1px solid var(--border);
+    backdrop-filter:blur(20px);z-index:40;display:none;flex-direction:column;
+    max-height:400px;box-shadow:0 0 40px rgba(0,245,255,0.1);
+  }
+  #aiPanel.open{display:flex;}
+  .ai-header{padding:12px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;}
+  .ai-title{font-family:'Orbitron',sans-serif;font-size:11px;letter-spacing:3px;color:var(--neon);flex:1;}
+  .ai-close{background:transparent;border:none;color:var(--textdim);cursor:pointer;font-size:16px;}
+  .ai-messages{flex:1;overflow-y:auto;padding:10px 14px;display:flex;flex-direction:column;gap:8px;min-height:150px;}
+  .ai-messages::-webkit-scrollbar{width:2px;}
+  .ai-messages::-webkit-scrollbar-thumb{background:var(--border);}
+  .ai-msg{font-size:11px;line-height:1.5;padding:8px 10px;border-radius:2px;}
+  .ai-msg.user{background:rgba(0,245,255,0.08);color:var(--text);border-left:2px solid var(--neon);text-align:right;}
+  .ai-msg.bot{background:rgba(255,107,53,0.07);color:var(--text);border-left:2px solid var(--neon2);}
+  .ai-input-row{padding:10px 12px;border-top:1px solid var(--border);display:flex;gap:8px;}
+  .ai-input{flex:1;background:rgba(0,245,255,0.05);border:1px solid var(--border);color:var(--text);
+    padding:6px 10px;font-size:11px;font-family:'Rajdhani',sans-serif;outline:none;}
+  .ai-input:focus{border-color:var(--neon);}
+  .ai-send{background:var(--neon);border:none;color:var(--dark);font-size:14px;width:28px;height:28px;cursor:pointer;font-weight:700;}
+  .ai-suggestions{display:flex;flex-wrap:wrap;gap:4px;padding:6px 12px 0;border-top:1px solid rgba(0,245,255,0.07);}
+  .ai-sug{font-size:9px;letter-spacing:1px;background:rgba(0,245,255,0.06);border:1px solid var(--border);
+    color:var(--neon);padding:3px 8px;cursor:pointer;transition:.2s;}
+  .ai-sug:hover{background:rgba(0,245,255,0.12);}
+
+  #aiToggle{
+    position:absolute;bottom:90px;right:20px;z-index:40;
+    font-family:'Orbitron',sans-serif;font-size:10px;letter-spacing:2px;
+    background:rgba(2,8,20,0.9);border:1px solid var(--neon);color:var(--neon);
+    padding:10px 16px;cursor:pointer;backdrop-filter:blur(10px);
+    box-shadow:0 0 20px rgba(0,245,255,0.2);transition:.3s;
+  }
+  #aiToggle:hover{background:rgba(0,245,255,0.1);}
+
+  /* BOTTOM CONTROLS */
+  .ctrl-group{display:flex;align-items:center;gap:8px;}
+  .ctrl-label{font-size:9px;letter-spacing:2px;color:var(--textdim);}
+  .ctrl-btn{
+    font-size:9px;letter-spacing:1px;background:rgba(0,245,255,0.05);
+    border:1px solid var(--border);color:var(--text);padding:5px 10px;
+    cursor:pointer;transition:.2s;font-family:'Rajdhani',sans-serif;font-weight:600;
+  }
+  .ctrl-btn:hover,.ctrl-btn.active{background:rgba(0,245,255,0.12);border-color:var(--neon);color:var(--neon);}
+
+  /* TICKER */
+  #ticker{flex:1;overflow:hidden;position:relative;height:100%;}
+  .ticker-inner{display:flex;align-items:center;gap:32px;white-space:nowrap;animation:ticker 30s linear infinite;}
+  @keyframes ticker{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+  .tick-item{font-size:10px;letter-spacing:1px;color:var(--textdim);flex-shrink:0;}
+  .tick-item span{color:var(--neon);font-weight:600;}
+  .tick-sep{color:rgba(0,245,255,0.2);margin:0 8px;}
+
+  /* LANDMARK MODAL */
+  #lmModal{
+    position:absolute;top:60px;left:50%;transform:translateX(-50%);
+    width:380px;background:rgba(2,8,20,0.97);border:1px solid var(--neon);
+    backdrop-filter:blur(20px);z-index:45;display:none;flex-direction:column;
+    box-shadow:0 0 60px rgba(0,245,255,0.15);
+  }
+  #lmModal.open{display:flex;}
+  .lm-modal-header{padding:16px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;}
+  .lm-modal-dot{width:10px;height:10px;border-radius:50%;}
+  .lm-modal-name{font-family:'Orbitron',sans-serif;font-size:14px;font-weight:700;color:#fff;letter-spacing:2px;flex:1;}
+  .lm-modal-close{background:transparent;border:none;color:var(--textdim);cursor:pointer;font-size:18px;}
+  .lm-modal-body{padding:16px 18px;}
+  .lm-scene{width:100%;height:120px;border:1px solid var(--border);margin-bottom:14px;overflow:hidden;position:relative;background:#020c18;}
+  .lm-scene canvas{position:absolute;inset:0;width:100%;height:100%;}
+  .lm-stat-row{display:flex;gap:8px;margin-bottom:12px;}
+  .lm-stat{flex:1;background:rgba(0,245,255,0.05);border:1px solid var(--border);padding:8px 10px;text-align:center;}
+  .lm-stat-val{font-family:'Share Tech Mono',monospace;font-size:16px;color:var(--neon);}
+  .lm-stat-key{font-size:9px;letter-spacing:1px;color:var(--textdim);margin-top:2px;}
+  .lm-desc{font-size:11px;color:var(--textdim);line-height:1.6;letter-spacing:.5px;}
+
+  /* SCAN LINE & CORNERS */
+  .scan-line{
+    position:absolute;left:0;right:0;height:1px;
+    background:linear-gradient(90deg,transparent,rgba(0,245,255,0.4),transparent);
+    animation:scan 4s linear infinite;pointer-events:none;
+  }
+  @keyframes scan{0%{top:0;opacity:1}95%{opacity:1}100%{top:100%;opacity:0}}
+  .corner{position:absolute;width:20px;height:20px;pointer-events:none;}
+  .corner.tl{top:0;left:0;border-top:1px solid var(--neon);border-left:1px solid var(--neon);}
+  .corner.tr{top:0;right:0;border-top:1px solid var(--neon);border-right:1px solid var(--neon);}
+  .corner.bl{bottom:0;left:0;border-bottom:1px solid var(--neon);border-left:1px solid var(--neon);}
+  .corner.br{bottom:0;right:0;border-bottom:1px solid var(--neon);border-right:1px solid var(--neon);}
+
+  /* MAP POINTS */
+  .map-point{position:absolute;transform:translate(-50%,-50%);cursor:pointer;}
+  .mp-ring{width:14px;height:14px;border-radius:50%;border:1px solid;
+    animation:mp-pulse 2s ease-in-out infinite;display:flex;align-items:center;justify-content:center;}
+  @keyframes mp-pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.3);opacity:0.6}}
+  .mp-dot{width:5px;height:5px;border-radius:50%;}
+  .mp-label{
+    position:absolute;top:18px;left:50%;transform:translateX(-50%);
+    font-size:8px;letter-spacing:1px;white-space:nowrap;
+    background:rgba(2,8,20,0.8);border:1px solid var(--border);
+    padding:1px 5px;pointer-events:none;opacity:0;transition:.2s;
+    font-family:'Rajdhani',sans-serif;color:var(--text);
+  }
+  .map-point:hover .mp-label{opacity:1;}
+
+  /* VIEW PAGES */
+  .view-page{display:none;position:absolute;inset:0;background:var(--dark2);z-index:20;
+    overflow-y:auto;padding:24px;}
+  .view-page.active{display:block;}
+
+  /* ANALYTICS */
+  .chart-container{background:rgba(0,245,255,0.03);border:1px solid var(--border);padding:16px;margin-bottom:16px;}
+  .chart-title{font-size:11px;letter-spacing:2px;color:var(--neon);margin-bottom:12px;font-weight:600;}
+  .chart-bars{display:flex;align-items:flex-end;gap:8px;height:80px;}
+
+  /* FUTURE SIM */
+  .sim-card{background:rgba(124,58,237,0.07);border:1px solid rgba(124,58,237,0.3);padding:14px;margin-bottom:10px;cursor:pointer;transition:.2s;}
+  .sim-card:hover{border-color:#7c3aed;background:rgba(124,58,237,0.12);}
+  .sim-name{font-size:13px;font-weight:700;color:#a78bfa;letter-spacing:2px;margin-bottom:4px;}
+  .sim-desc{font-size:10px;color:var(--textdim);line-height:1.5;}
+  .sim-impact{font-size:9px;color:#7c3aed;letter-spacing:2px;margin-top:6px;}
+
+  #dayNight{position:absolute;inset:0;opacity:.15;pointer-events:none;transition:background 3s ease;}
+
+  @keyframes countUp{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+  .count-anim{animation:countUp .4s ease forwards;}
+
+  @media(max-width:900px){#rightPanel{display:none;}}
+  @media(max-width:650px){#leftPanel{display:none;}.landing-title{font-size:32px;}}
+</style>
+</head>
+<body>
+
+<canvas id="bg"></canvas>
+
+<!-- LANDING SCREEN -->
+<div id="landing">
+  <div class="earth-container">
+    <canvas id="earthCanvas" width="220" height="220"></canvas>
+    <div class="earth-ring"></div>
+    <div class="earth-ring2"></div>
+  </div>
+  <div class="landing-title">HYD NEXUS</div>
+  <div class="landing-sub">Digital Twin Platform</div>
+  <div class="landing-loc">17.3850°N · 78.4867°E · INDIA · TELANGANA</div>
+  <div class="zoom-path">
+    <span>🌍 EARTH</span>
+    <span class="zoom-sep">→</span>
+    <span>🇮🇳 INDIA</span>
+    <span class="zoom-sep">→</span>
+    <span>📍 TELANGANA</span>
+    <span class="zoom-sep">→</span>
+    <span class="zoom-active">🏙 HYDERABAD</span>
+  </div>
+  <button id="launchBtn" onclick="launchApp()">⬡ ENTER NEXUS</button>
+  <div class="launch-stats">
+    <div class="ls"><div class="ls-val">10.1M</div><div class="ls-lbl">POPULATION</div></div>
+    <div class="ls"><div class="ls-val">650</div><div class="ls-lbl">SQ KM</div></div>
+    <div class="ls"><div class="ls-val">24/7</div><div class="ls-lbl">MONITORED</div></div>
+    <div class="ls"><div class="ls-val">98.2%</div><div class="ls-lbl">UPTIME</div></div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app">
+  <div id="topbar">
+    <div class="logo">HYD<span>⬡</span>NEXUS</div>
+    <div class="topbar-divider"></div>
+    <div class="nav-tabs">
+      <button class="nav-tab active" onclick="switchTab('city',this)">CITY TWIN</button>
+      <button class="nav-tab" onclick="switchTab('metro',this)">METRO</button>
+      <button class="nav-tab" onclick="switchTab('traffic',this)">TRAFFIC</button>
+      <button class="nav-tab" onclick="switchTab('analytics',this)">ANALYTICS</button>
+      <button class="nav-tab" onclick="switchTab('timeline',this)">TIMELINE</button>
+      <button class="nav-tab" onclick="switchTab('future',this)">FUTURE SIM</button>
+    </div>
+    <div class="topbar-divider"></div>
+    <div class="topbar-right">
+      <div class="live-dot"></div>
+      <div class="tb-stat"><div class="tb-val" id="tbtime">00:00:00</div><div class="tb-lbl">IST LIVE</div></div>
+      <div class="topbar-divider"></div>
+      <div class="tb-stat"><div class="tb-val" id="tbpop">10,147,243</div><div class="tb-lbl">POPULATION</div></div>
+      <div class="topbar-divider"></div>
+      <div class="tb-stat"><div class="tb-val" id="tbaqi" style="color:var(--neon2)">AQI 142</div><div class="tb-lbl">AIR QUALITY</div></div>
+      <button class="alert-btn">⚠ 3 ALERTS</button>
+    </div>
+  </div>
+
+  <div id="main">
+    <!-- LEFT PANEL -->
+    <div id="leftPanel">
+      <div class="panel-section">
+        <div class="panel-header">WEATHER ENGINE</div>
+        <div class="weather-big">
+          <div class="weather-temp" id="wtTemp">34°C</div>
+          <div class="weather-cond" id="wtCond">PARTLY CLOUDY</div>
+        </div>
+        <div class="weather-row">
+          <div class="wr-item"><div class="wr-val">72%</div><div class="wr-lbl">HUMIDITY</div></div>
+          <div class="wr-item"><div class="wr-val">18 km/h</div><div class="wr-lbl">WIND</div></div>
+          <div class="wr-item"><div class="wr-val">8 km</div><div class="wr-lbl">VISIBILITY</div></div>
+        </div>
+        <div style="display:flex;gap:4px;margin-top:12px;flex-wrap:wrap;">
+          <button class="ctrl-btn active" onclick="setWeather('clear',this)">CLEAR</button>
+          <button class="ctrl-btn" onclick="setWeather('rain',this)">RAIN</button>
+          <button class="ctrl-btn" onclick="setWeather('fog',this)">FOG</button>
+          <button class="ctrl-btn" onclick="setWeather('storm',this)">STORM</button>
+        </div>
+      </div>
+      <div class="panel-section">
+        <div class="panel-header">AIR QUALITY INDEX</div>
+        <div class="aqi-container">
+          <div class="aqi-gauge">
+            <svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="none" stroke="rgba(0,245,255,0.1)" stroke-width="5"/><circle cx="32" cy="32" r="26" fill="none" stroke="#ff6b35" stroke-width="5" stroke-dasharray="100 64" stroke-linecap="round" transform="rotate(-90 32 32)"/></svg>
+            <div class="aqi-num"><div class="aqi-val">142</div><div class="aqi-u">AQI</div></div>
+          </div>
+          <div class="aqi-info">
+            <div class="aqi-level">MODERATE</div>
+            <div class="aqi-desc">Sensitive groups may experience symptoms. General public unlikely to be affected.</div>
+          </div>
+        </div>
+      </div>
+      <div class="panel-section">
+        <div class="panel-header">CITY METRICS</div>
+        <div class="metric-grid">
+          <div class="metric-card"><div class="metric-val good">24.7°C</div><div class="metric-lbl">AVG TEMP</div></div>
+          <div class="metric-card"><div class="metric-val">1,847</div><div class="metric-lbl">ACTIVE CABS</div></div>
+          <div class="metric-card"><div class="metric-val warn">78%</div><div class="metric-lbl">ROAD LOAD</div></div>
+          <div class="metric-card"><div class="metric-val good">97.2%</div><div class="metric-lbl">METRO UP</div></div>
+        </div>
+      </div>
+      <div class="panel-section">
+        <div class="panel-header">RESOURCE GRID</div>
+        <div class="bar-row"><div class="bar-label"><span>ELECTRICITY</span><span>82%</span></div><div class="bar-track"><div class="bar-fill bf-cyan" style="width:82%"></div></div></div>
+        <div class="bar-row"><div class="bar-label"><span>WATER SUPPLY</span><span>67%</span></div><div class="bar-track"><div class="bar-fill bf-green" style="width:67%"></div></div></div>
+        <div class="bar-row"><div class="bar-label"><span>INTERNET LOAD</span><span>91%</span></div><div class="bar-track"><div class="bar-fill bf-orange" style="width:91%"></div></div></div>
+        <div class="bar-row"><div class="bar-label"><span>WASTE MGMT</span><span>54%</span></div><div class="bar-track"><div class="bar-fill bf-purple" style="width:54%"></div></div></div>
+      </div>
+      <div class="panel-section">
+        <div class="panel-header">TIME CYCLE</div>
+        <div class="time-display" id="cityTime">14:32</div>
+        <input type="range" class="timeline-slider" id="daySlider" min="0" max="1440" value="872" oninput="updateDayCycle(this.value)">
+        <div class="timeline-years"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>23:59</span></div>
+      </div>
+    </div>
+
+    <!-- CENTER MAP -->
+    <div id="cityMap">
+      <div id="dayNight"></div>
+      <canvas id="cityCanvas"></canvas>
+      <div class="scan-line"></div>
+      <div class="corner tl"></div><div class="corner tr"></div>
+      <div class="corner bl"></div><div class="corner br"></div>
+
+      <div class="map-point" style="left:52%;top:68%" onclick="openLandmark('charminar')">
+        <div class="mp-ring" style="border-color:#ffd700"><div class="mp-dot" style="background:#ffd700"></div></div>
+        <div class="mp-label">CHARMINAR</div>
+      </div>
+      <div class="map-point" style="left:28%;top:35%" onclick="openLandmark('hitec')">
+        <div class="mp-ring" style="border-color:#00f5ff"><div class="mp-dot" style="background:#00f5ff"></div></div>
+        <div class="mp-label">HITEC CITY</div>
+      </div>
+      <div class="map-point" style="left:42%;top:44%" onclick="openLandmark('hussainsagar')">
+        <div class="mp-ring" style="border-color:#4488ff"><div class="mp-dot" style="background:#4488ff"></div></div>
+        <div class="mp-label">HUSSAIN SAGAR</div>
+      </div>
+      <div class="map-point" style="left:20%;top:65%" onclick="openLandmark('golconda')">
+        <div class="mp-ring" style="border-color:#ff6b35"><div class="mp-dot" style="background:#ff6b35"></div></div>
+        <div class="mp-label">GOLCONDA FORT</div>
+      </div>
+      <div class="map-point" style="left:62%;top:25%" onclick="openLandmark('secunderabad')">
+        <div class="mp-ring" style="border-color:#a855f7"><div class="mp-dot" style="background:#a855f7"></div></div>
+        <div class="mp-label">SECUNDERABAD</div>
+      </div>
+      <div class="map-point" style="left:15%;top:80%" onclick="openLandmark('airport')">
+        <div class="mp-ring" style="border-color:#00ff88"><div class="mp-dot" style="background:#00ff88"></div></div>
+        <div class="mp-label">RGIA AIRPORT</div>
+      </div>
+      <div class="map-point" style="left:30%;top:58%" onclick="openLandmark('gachibowli')">
+        <div class="mp-ring" style="border-color:#ff4488"><div class="mp-dot" style="background:#ff4488"></div></div>
+        <div class="mp-label">GACHIBOWLI</div>
+      </div>
+
+      <div id="view-metro" class="view-page"><div id="metroContent"></div></div>
+      <div id="view-traffic" class="view-page"><div id="trafficContent"></div></div>
+      <div id="view-analytics" class="view-page"><div id="analyticsContent"></div></div>
+      <div id="view-timeline" class="view-page"><div id="timelineContent"></div></div>
+      <div id="view-future" class="view-page"><div id="futureContent"></div></div>
+    </div>
+
+    <!-- RIGHT PANEL -->
+    <div id="rightPanel">
+      <div class="panel-section">
+        <div class="panel-header">LANDMARKS</div>
+        <div class="landmark-item" onclick="openLandmark('charminar')"><div class="lm-dot" style="background:#ffd700"></div><div><div class="lm-name">CHARMINAR</div><div class="lm-type">HERITAGE · 1591 AD</div></div><div class="lm-arrow">›</div></div>
+        <div class="landmark-item" onclick="openLandmark('hitec')"><div class="lm-dot" style="background:#00f5ff"></div><div><div class="lm-name">HITEC CITY</div><div class="lm-type">IT HUB · TECH</div></div><div class="lm-arrow">›</div></div>
+        <div class="landmark-item" onclick="openLandmark('hussainsagar')"><div class="lm-dot" style="background:#4488ff"></div><div><div class="lm-name">HUSSAIN SAGAR</div><div class="lm-type">LAKE · 5.7 SQ KM</div></div><div class="lm-arrow">›</div></div>
+        <div class="landmark-item" onclick="openLandmark('golconda')"><div class="lm-dot" style="background:#ff6b35"></div><div><div class="lm-name">GOLCONDA FORT</div><div class="lm-type">FORT · 13TH CENTURY</div></div><div class="lm-arrow">›</div></div>
+        <div class="landmark-item" onclick="openLandmark('airport')"><div class="lm-dot" style="background:#00ff88"></div><div><div class="lm-name">RGIA AIRPORT</div><div class="lm-type">AVIATION · INTL</div></div><div class="lm-arrow">›</div></div>
+        <div class="landmark-item" onclick="openLandmark('gachibowli')"><div class="lm-dot" style="background:#ff4488"></div><div><div class="lm-name">GACHIBOWLI</div><div class="lm-type">SPORTS · TECH</div></div><div class="lm-arrow">›</div></div>
+      </div>
+      <div class="panel-section">
+        <div class="panel-header">TRAFFIC DENSITY</div>
+        <div class="traffic-zone"><div class="tz-color" style="background:#ff4444"></div><div class="tz-name">TANKBUND RD</div><div class="tz-bar"><div class="tz-fill" style="width:92%;background:#ff4444"></div></div><div class="tz-val">92%</div></div>
+        <div class="traffic-zone"><div class="tz-color" style="background:#ff8800"></div><div class="tz-name">OUTER RING RD</div><div class="tz-bar"><div class="tz-fill" style="width:75%;background:#ff8800"></div></div><div class="tz-val">75%</div></div>
+        <div class="traffic-zone"><div class="tz-color" style="background:#ffcc00"></div><div class="tz-name">JUBILEE HILLS</div><div class="tz-bar"><div class="tz-fill" style="width:58%;background:#ffcc00"></div></div><div class="tz-val">58%</div></div>
+        <div class="traffic-zone"><div class="tz-color" style="background:#00ff88"></div><div class="tz-name">GACHIBOWLI</div><div class="tz-bar"><div class="tz-fill" style="width:34%;background:#00ff88"></div></div><div class="tz-val">34%</div></div>
+        <div class="traffic-zone"><div class="tz-color" style="background:#00ff88"></div><div class="tz-name">AIRPORT EXPY</div><div class="tz-bar"><div class="tz-fill" style="width:28%;background:#00ff88"></div></div><div class="tz-val">28%</div></div>
+      </div>
+      <div class="panel-section">
+        <div class="panel-header">METRO STATUS</div>
+        <div class="metro-line">
+          <div class="metro-header"><span class="metro-badge" style="background:rgba(255,0,0,0.2);color:#ff6666;border:1px solid rgba(255,0,0,0.3)">RED LINE</span><span class="metro-status">ON TIME</span></div>
+          <div style="font-size:9px;color:var(--textdim);letter-spacing:1px">MIYAPUR ↔ LB NAGAR · 28 STATIONS</div>
+        </div>
+        <div class="metro-line">
+          <div class="metro-header"><span class="metro-badge" style="background:rgba(0,100,255,0.2);color:#66aaff;border:1px solid rgba(0,100,255,0.3)">BLUE LINE</span><span class="metro-status delay">+4 MIN</span></div>
+          <div style="font-size:9px;color:var(--textdim);letter-spacing:1px">NAGOLE ↔ RAIDURG · 27 STATIONS</div>
+        </div>
+        <div class="metro-line">
+          <div class="metro-header"><span class="metro-badge" style="background:rgba(0,180,0,0.2);color:#66ff88;border:1px solid rgba(0,180,0,0.3)">GREEN LINE</span><span class="metro-status">ON TIME</span></div>
+          <div style="font-size:9px;color:var(--textdim);letter-spacing:1px">JUBILEE HILLS ↔ METTUGUDA · 12 STATIONS</div>
+        </div>
+        <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);display:flex;gap:16px;">
+          <div><div class="metric-val" style="font-size:18px">847K</div><div class="metric-lbl">DAILY RIDERS</div></div>
+          <div><div class="metric-val good" style="font-size:18px">67</div><div class="metric-lbl">TRAINS LIVE</div></div>
+        </div>
+      </div>
+      <div class="panel-section">
+        <div class="panel-header">CITY EVENTS</div>
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          <div style="background:rgba(0,245,255,0.04);border-left:2px solid var(--neon);padding:7px 10px;"><div style="font-size:11px;color:var(--text);font-weight:600">Hyderabad Marathon</div><div style="font-size:9px;color:var(--textdim);letter-spacing:1px;margin-top:2px">HCA GROUNDS · TOMORROW 6AM</div></div>
+          <div style="background:rgba(255,107,53,0.04);border-left:2px solid var(--neon2);padding:7px 10px;"><div style="font-size:11px;color:var(--text);font-weight:600">IPL Match — SRH vs MI</div><div style="font-size:9px;color:var(--textdim);letter-spacing:1px;margin-top:2px">RAJIV GANDHI INT. STADIUM · TODAY 7:30PM</div></div>
+          <div style="background:rgba(124,58,237,0.04);border-left:2px solid #7c3aed;padding:7px 10px;"><div style="font-size:11px;color:var(--text);font-weight:600">Tech Summit 2026</div><div style="font-size:9px;color:var(--textdim);letter-spacing:1px;margin-top:2px">HITEC EXPO · JUN 5–7</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTTOM BAR -->
+  <div id="bottomBar">
+    <div class="ctrl-group">
+      <div class="ctrl-label">VIEW</div>
+      <button class="ctrl-btn active" onclick="setView('aerial',this)">AERIAL</button>
+      <button class="ctrl-btn" onclick="setView('drone',this)">DRONE</button>
+      <button class="ctrl-btn" onclick="setView('street',this)">STREET</button>
+    </div>
+    <div class="topbar-divider"></div>
+    <div class="ctrl-group">
+      <div class="ctrl-label">LAYERS</div>
+      <button class="ctrl-btn active" id="layerTraffic" onclick="toggleLayer('traffic',this)">TRAFFIC</button>
+      <button class="ctrl-btn active" id="layerMetro" onclick="toggleLayer('metro',this)">METRO</button>
+      <button class="ctrl-btn" id="layerHeat" onclick="toggleLayer('heat',this)">HEATMAP</button>
+      <button class="ctrl-btn" id="layerDrones" onclick="toggleLayer('drones',this)">DRONES</button>
+    </div>
+    <div class="topbar-divider"></div>
+    <div id="ticker">
+      <div class="ticker-inner">
+        <span class="tick-item">🔴 <span>ALERT:</span> Heavy rain expected in HITEC City area after 8PM<span class="tick-sep">|</span></span>
+        <span class="tick-item">✅ <span>METRO:</span> Red Line operating at full capacity<span class="tick-sep">|</span></span>
+        <span class="tick-item">⚡ <span>POWER:</span> Grid load at 82% — within normal range<span class="tick-sep">|</span></span>
+        <span class="tick-item">🚦 <span>TRAFFIC:</span> Tank Bund Road congestion — expect 20min delay<span class="tick-sep">|</span></span>
+        <span class="tick-item">✈ <span>AIRPORT:</span> RGIA handling 480 flights today — record high<span class="tick-sep">|</span></span>
+        <span class="tick-item">🌡 <span>AQI:</span> Moderate levels near Charminar — mask advisory<span class="tick-sep">|</span></span>
+        <span class="tick-item">🏏 <span>IPL:</span> SRH vs MI at Rajiv Gandhi Stadium — traffic surge expected<span class="tick-sep">|</span></span>
+        <span class="tick-item">🔴 <span>ALERT:</span> Heavy rain expected in HITEC City area after 8PM<span class="tick-sep">|</span></span>
+        <span class="tick-item">✅ <span>METRO:</span> Red Line operating at full capacity<span class="tick-sep">|</span></span>
+        <span class="tick-item">⚡ <span>POWER:</span> Grid load at 82% — within normal range<span class="tick-sep">|</span></span>
+        <span class="tick-item">🚦 <span>TRAFFIC:</span> Tank Bund Road congestion — expect 20min delay<span class="tick-sep">|</span></span>
+      </div>
+    </div>
+    <div class="topbar-divider"></div>
+    <button id="aiToggle" onclick="toggleAI()">⬡ AI GUIDE</button>
+  </div>
+
+  <!-- LANDMARK MODAL -->
+  <div id="lmModal">
+    <div class="lm-modal-header">
+      <div class="lm-modal-dot" id="lmDot"></div>
+      <div class="lm-modal-name" id="lmName">CHARMINAR</div>
+      <button class="lm-modal-close" onclick="closeLandmark()">×</button>
+    </div>
+    <div class="lm-modal-body">
+      <div class="lm-scene"><canvas id="lmCanvas" width="340" height="120"></canvas></div>
+      <div class="lm-stat-row">
+        <div class="lm-stat"><div class="lm-stat-val" id="lmS1">1591</div><div class="lm-stat-key">BUILT</div></div>
+        <div class="lm-stat"><div class="lm-stat-val" id="lmS2">56M</div><div class="lm-stat-key">VISITORS/YR</div></div>
+        <div class="lm-stat"><div class="lm-stat-val" id="lmS3">56m</div><div class="lm-stat-key">HEIGHT</div></div>
+      </div>
+      <div class="lm-desc" id="lmDesc"></div>
+    </div>
+  </div>
+
+  <!-- AI PANEL -->
+  <div id="aiPanel">
+    <div class="ai-header">
+      <div class="live-dot"></div>
+      <div class="ai-title">NEXUS AI GUIDE</div>
+      <button class="ai-close" onclick="toggleAI()">×</button>
+    </div>
+    <div class="ai-messages" id="aiMessages">
+      <div class="ai-msg bot">Welcome to HYD NEXUS. I'm your AI city guide. Ask me anything about Hyderabad — landmarks, traffic, history, food, or city systems.</div>
+    </div>
+    <div class="ai-suggestions">
+      <button class="ai-sug" onclick="askAI('Show me famous food areas')">🍜 FOOD</button>
+      <button class="ai-sug" onclick="askAI('Where is traffic highest right now?')">🚦 TRAFFIC</button>
+      <button class="ai-sug" onclick="askAI('Tell me about Charminar')">🕌 CHARMINAR</button>
+      <button class="ai-sug" onclick="askAI('Show me IT hubs')">💻 TECH</button>
+    </div>
+    <div class="ai-input-row">
+      <input class="ai-input" id="aiInput" placeholder="Ask about the city..." onkeydown="if(event.key==='Enter')sendAI()">
+      <button class="ai-send" onclick="sendAI()">→</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== BG PARTICLES =====
+const bgCanvas=document.getElementById('bg');
+const bgCtx=bgCanvas.getContext('2d');
+let bgW,bgH;
+const particles=[];
+function resizeBg(){bgW=bgCanvas.width=window.innerWidth;bgH=bgCanvas.height=window.innerHeight;}
+resizeBg();window.addEventListener('resize',resizeBg);
+for(let i=0;i<120;i++){particles.push({x:Math.random()*bgW,y:Math.random()*bgH,vx:(Math.random()-.5)*.3,vy:(Math.random()-.5)*.3,r:Math.random()*1.5+.3,a:Math.random()*.6+.1});}
+function animBg(){
+  bgCtx.clearRect(0,0,bgW,bgH);
+  particles.forEach(p=>{
+    p.x+=p.vx;p.y+=p.vy;
+    if(p.x<0)p.x=bgW;if(p.x>bgW)p.x=0;
+    if(p.y<0)p.y=bgH;if(p.y>bgH)p.y=0;
+    bgCtx.beginPath();bgCtx.arc(p.x,p.y,p.r,0,Math.PI*2);
+    bgCtx.fillStyle=`rgba(0,200,255,${p.a})`;bgCtx.fill();
+  });
+  requestAnimationFrame(animBg);
+}
+animBg();
+
+// ===== EARTH GLOBE =====
+const ec=document.getElementById('earthCanvas');
+const ectx=ec.getContext('2d');
+let earthAngle=0;
+function drawEarth(){
+  ectx.clearRect(0,0,220,220);
+  const grad=ectx.createRadialGradient(80,80,10,110,110,110);
+  grad.addColorStop(0,'#1a4a8a');grad.addColorStop(.4,'#0d3060');grad.addColorStop(.8,'#061828');grad.addColorStop(1,'#020c18');
+  ectx.beginPath();ectx.arc(110,110,105,0,Math.PI*2);ectx.fillStyle=grad;ectx.fill();
+  const atm=ectx.createRadialGradient(110,110,90,110,110,115);
+  atm.addColorStop(0,'transparent');atm.addColorStop(1,'rgba(0,100,255,0.4)');
+  ectx.beginPath();ectx.arc(110,110,115,0,Math.PI*2);ectx.fillStyle=atm;ectx.fill();
+  ectx.save();
+  const cx=110,cy=110,r=98;
+  ectx.beginPath();ectx.arc(cx,cy,r,0,Math.PI*2);ectx.clip();
+  const lands=[
+    {x:cx-20+Math.sin(earthAngle)*30,y:cy-15,w:30,h:25},
+    {x:cx+20+Math.sin(earthAngle)*30,y:cy-10,w:20,h:20},
+    {x:cx+Math.sin(earthAngle)*40,y:cy+10,w:35,h:18},
+    {x:cx-30+Math.sin(earthAngle)*25,y:cy+20,w:18,h:14},
+    {x:cx+Math.sin(earthAngle+.4)*38,y:cy-5,w:22,h:28,india:true},
+  ];
+  lands.forEach(l=>{
+    ectx.beginPath();ectx.ellipse(l.x,l.y,l.w/2,l.h/2,0,0,Math.PI*2);
+    ectx.fillStyle=l.india?'rgba(0,245,255,0.7)':'rgba(50,120,60,0.6)';ectx.fill();
+  });
+  const ix=cx+Math.sin(earthAngle+.4)*38,iy=cy-5;
+  ectx.beginPath();ectx.arc(ix,iy,4,0,Math.PI*2);ectx.fillStyle='#ffd700';ectx.fill();
+  ectx.beginPath();ectx.arc(ix,iy,8,0,Math.PI*2);ectx.fillStyle='rgba(255,215,0,0.3)';ectx.fill();
+  ectx.globalAlpha=0.25;
+  for(let i=0;i<5;i++){
+    const ca=earthAngle*.5+i*1.2;
+    ectx.beginPath();ectx.ellipse(cx+Math.cos(ca)*60,cy+Math.sin(ca)*40,25,10,ca,0,Math.PI*2);
+    ectx.fillStyle='rgba(200,220,255,0.8)';ectx.fill();
+  }
+  ectx.globalAlpha=1;ectx.restore();
+  earthAngle+=.005;requestAnimationFrame(drawEarth);
+}
+drawEarth();
+
+// ===== CITY CANVAS =====
+const cityC=document.getElementById('cityCanvas');
+const cityCtx=cityC.getContext('2d');
+let cW,cH,timeOffset=0;
+const vehicles=[],metros=[],drones=[];
+let layers={traffic:true,metro:true,heat:false,drones:false};
+let weatherMode='clear';
+
+const roads=[
+  {x1:.15,y1:.80,x2:.30,y2:.60,w:3},{x1:.30,y1:.60,x2:.52,y2:.68,w:2},
+  {x1:.52,y1:.68,x2:.62,y2:.55,w:2},{x1:.62,y1:.55,x2:.62,y2:.25,w:2},
+  {x1:.28,y1:.35,x2:.42,y2:.44,w:3},{x1:.42,y1:.44,x2:.52,y2:.45,w:2},
+  {x1:.52,y1:.45,x2:.62,y2:.25,w:2},{x1:.20,y1:.65,x2:.30,y2:.60,w:2},
+  {x1:.30,y1:.60,x2:.42,y2:.55,w:2},{x1:.42,y1:.55,x2:.52,y2:.68,w:2},
+  {x1:.08,y1:.50,x2:.15,y2:.80,w:1},{x1:.08,y1:.50,x2:.25,y2:.20,w:1},
+  {x1:.25,y1:.20,x2:.70,y2:.15,w:1},{x1:.70,y1:.15,x2:.78,y2:.60,w:1},
+  {x1:.78,y1:.60,x2:.65,y2:.82,w:1},{x1:.65,y1:.82,x2:.15,y2:.80,w:1},
+];
+
+const metroLines=[
+  {color:'#ff4444',stops:[{x:.18,y:.38},{x:.28,y:.35},{x:.38,y:.42},{x:.45,y:.50},{x:.52,y:.58},{x:.58,y:.65},{x:.62,y:.72}],w:2.5},
+  {color:'#4488ff',stops:[{x:.65,y:.70},{x:.55,y:.60},{x:.45,y:.50},{x:.35,y:.42},{x:.25,y:.38},{x:.18,y:.32}],w:2.5},
+  {color:'#00cc44',stops:[{x:.36,y:.55},{x:.42,y:.48},{x:.48,y:.42},{x:.52,y:.35}],w:2},
+];
+
+for(let i=0;i<60;i++){
+  const r=roads[Math.floor(Math.random()*roads.length)];
+  vehicles.push({rx1:r.x1,ry1:r.y1,rx2:r.x2,ry2:r.y2,t:Math.random(),speed:.0008+Math.random()*.001,color:Math.random()>.5?'rgba(255,200,100,0.8)':'rgba(200,220,255,0.7)',size:2});
+}
+metroLines.forEach((line,li)=>{for(let i=0;i<3;i++){metros.push({lineIdx:li,t:i/3,speed:.0005});}});
+for(let i=0;i<8;i++){drones.push({x:Math.random(),y:Math.random(),vx:(Math.random()-.5)*.002,vy:(Math.random()-.5)*.002,a:Math.random()*Math.PI*2});}
+
+function resizeCity(){cW=cityC.width=cityC.offsetWidth;cH=cityC.height=cityC.offsetHeight;}
+resizeCity();window.addEventListener('resize',resizeCity);
+function px(rx){return rx*cW;}function py(ry){return ry*cH;}
+function lerp(a,b,t){return a+(b-a)*t;}
+
+function drawCity(){
+  if(!document.getElementById('app').classList.contains('visible')){requestAnimationFrame(drawCity);return;}
+  cityCtx.clearRect(0,0,cW,cH);
+  const glow=cityCtx.createRadialGradient(px(.28),py(.35),0,px(.28),py(.35),px(.18));
+  glow.addColorStop(0,'rgba(0,100,180,0.25)');glow.addColorStop(1,'transparent');
+  cityCtx.fillStyle=glow;cityCtx.fillRect(0,0,cW,cH);
+  const glow2=cityCtx.createRadialGradient(px(.52),py(.60),0,px(.52),py(.60),px(.15));
+  glow2.addColorStop(0,'rgba(255,200,0,0.12)');glow2.addColorStop(1,'transparent');
+  cityCtx.fillStyle=glow2;cityCtx.fillRect(0,0,cW,cH);
+  cityCtx.strokeStyle='rgba(0,245,255,0.04)';cityCtx.lineWidth=.5;
+  const gs=40;
+  for(let x=0;x<cW;x+=gs){cityCtx.beginPath();cityCtx.moveTo(x,0);cityCtx.lineTo(x,cH);cityCtx.stroke();}
+  for(let y=0;y<cH;y+=gs){cityCtx.beginPath();cityCtx.moveTo(0,y);cityCtx.lineTo(cW,y);cityCtx.stroke();}
+  if(layers.heat){
+    const hotspots=[{x:.52,y:.68,r:.12,a:.6},{x:.28,y:.35,r:.10,a:.5},{x:.44,y:.42,r:.08,a:.4},{x:.62,y:.25,r:.07,a:.3},{x:.30,y:.58,r:.08,a:.4}];
+    hotspots.forEach(h=>{
+      const hg=cityCtx.createRadialGradient(px(h.x),py(h.y),0,px(h.x),py(h.y),px(h.r));
+      hg.addColorStop(0,`rgba(255,0,0,${h.a})`);hg.addColorStop(.5,`rgba(255,165,0,${h.a*.5})`);hg.addColorStop(1,'transparent');
+      cityCtx.fillStyle=hg;cityCtx.fillRect(0,0,cW,cH);
+    });
+  }
+  roads.forEach(r=>{
+    const congestion=Math.sin(timeOffset*.01+r.x1*10)*.5+.5;
+    const roadColor=layers.traffic?(congestion>.7?'rgba(255,80,80,0.5)':congestion>.4?'rgba(255,165,0,0.4)':'rgba(0,245,255,0.2)'):'rgba(0,245,255,0.12)';
+    cityCtx.beginPath();cityCtx.moveTo(px(r.x1),py(r.y1));cityCtx.lineTo(px(r.x2),py(r.y2));
+    cityCtx.strokeStyle=roadColor;cityCtx.lineWidth=r.w;cityCtx.stroke();
+  });
+  if(layers.metro){
+    metroLines.forEach(line=>{
+      if(line.stops.length<2)return;
+      cityCtx.beginPath();cityCtx.moveTo(px(line.stops[0].x),py(line.stops[0].y));
+      line.stops.forEach((s,i)=>{if(i>0)cityCtx.lineTo(px(s.x),py(s.y));});
+      cityCtx.strokeStyle=line.color+'bb';cityCtx.lineWidth=line.w;cityCtx.stroke();
+      line.stops.forEach(s=>{cityCtx.beginPath();cityCtx.arc(px(s.x),py(s.y),3,0,Math.PI*2);cityCtx.fillStyle=line.color;cityCtx.fill();});
+    });
+  }
+  cityCtx.beginPath();cityCtx.ellipse(px(.42),py(.44),px(.06),py(.05),0,0,Math.PI*2);
+  const lakeGrad=cityCtx.createRadialGradient(px(.42),py(.44),0,px(.42),py(.44),px(.06));
+  lakeGrad.addColorStop(0,'rgba(0,100,255,0.5)');lakeGrad.addColorStop(1,'rgba(0,60,180,0.3)');
+  cityCtx.fillStyle=lakeGrad;cityCtx.fill();
+  cityCtx.strokeStyle='rgba(100,180,255,0.5)';cityCtx.lineWidth=1;cityCtx.stroke();
+  const buildingZones=[
+    {cx:.28,cy:.35,density:20,color:'rgba(0,200,255,0.4)'},
+    {cx:.52,cy:.68,density:16,color:'rgba(255,200,80,0.35)'},
+    {cx:.62,cy:.25,density:14,color:'rgba(200,150,255,0.35)'},
+    {cx:.42,cy:.55,density:12,color:'rgba(255,120,80,0.3)'},
+    {cx:.30,cy:.58,density:15,color:'rgba(0,255,136,0.3)'},
+  ];
+  buildingZones.forEach(zone=>{
+    for(let i=0;i<zone.density;i++){
+      const bx=px(zone.cx)+(Math.random()-.5)*px(.1);
+      const by=py(zone.cy)+(Math.random()-.5)*py(.12);
+      const bw=3+Math.random()*6;const bh=6+Math.random()*20;
+      cityCtx.fillStyle=zone.color;cityCtx.fillRect(bx,by-bh,bw,bh);
+      const pulse=Math.sin(timeOffset*.02+i+zone.cx*10)*.3+.7;
+      cityCtx.fillStyle=zone.color.replace(/[\d.]+\)$/,`${pulse*0.6})`);
+      cityCtx.fillRect(bx+1,by-bh/2,bw-2,2);
+    }
+  });
+  vehicles.forEach(v=>{
+    v.t+=v.speed;if(v.t>1)v.t=0;
+    const vx=lerp(v.rx1,v.rx2,v.t),vy=lerp(v.ry1,v.ry2,v.t);
+    cityCtx.beginPath();cityCtx.arc(px(vx),py(vy),v.size,0,Math.PI*2);cityCtx.fillStyle=v.color;cityCtx.fill();
+  });
+  if(layers.metro){
+    metros.forEach(m=>{
+      m.t+=.0005;if(m.t>1)m.t=0;
+      const line=metroLines[m.lineIdx];const totalStops=line.stops.length;
+      const segIdx=Math.floor(m.t*(totalStops-1));const segT=(m.t*(totalStops-1))%1;
+      const s1=line.stops[Math.min(segIdx,totalStops-2)];const s2=line.stops[Math.min(segIdx+1,totalStops-1)];
+      const tx=px(lerp(s1.x,s2.x,segT)),ty=py(lerp(s1.y,s2.y,segT));
+      cityCtx.beginPath();cityCtx.arc(tx,ty,4,0,Math.PI*2);cityCtx.fillStyle=line.color;cityCtx.fill();
+      cityCtx.beginPath();cityCtx.arc(tx,ty,6,0,Math.PI*2);
+      cityCtx.strokeStyle=line.color;cityCtx.lineWidth=.5;cityCtx.globalAlpha=.4;cityCtx.stroke();cityCtx.globalAlpha=1;
+    });
+  }
+  if(layers.drones){
+    drones.forEach(d=>{
+      d.x+=d.vx;d.y+=d.vy;if(d.x<0||d.x>1)d.vx*=-1;if(d.y<0||d.y>1)d.vy*=-1;d.a+=.05;
+      cityCtx.save();cityCtx.translate(px(d.x),py(d.y));cityCtx.rotate(d.a);
+      cityCtx.strokeStyle='rgba(0,255,180,0.8)';cityCtx.lineWidth=1;
+      cityCtx.beginPath();cityCtx.moveTo(-5,0);cityCtx.lineTo(5,0);cityCtx.stroke();
+      cityCtx.beginPath();cityCtx.moveTo(0,-5);cityCtx.lineTo(0,5);cityCtx.stroke();
+      cityCtx.beginPath();cityCtx.arc(0,0,2,0,Math.PI*2);cityCtx.fillStyle='#00ffb4';cityCtx.fill();
+      cityCtx.restore();
+    });
+  }
+  if(weatherMode==='rain'){
+    for(let i=0;i<40;i++){
+      const rx=(timeOffset*3+i*83)%cW,ry=(timeOffset*8+i*47)%cH;
+      cityCtx.beginPath();cityCtx.moveTo(rx,ry);cityCtx.lineTo(rx-2,ry+8);
+      cityCtx.strokeStyle='rgba(150,200,255,0.4)';cityCtx.lineWidth=1;cityCtx.stroke();
+    }
+  }else if(weatherMode==='fog'){
+    const fogGrad=cityCtx.createLinearGradient(0,0,0,cH);
+    fogGrad.addColorStop(0,'rgba(200,220,255,0.25)');fogGrad.addColorStop(1,'rgba(180,200,240,0.15)');
+    cityCtx.fillStyle=fogGrad;cityCtx.fillRect(0,0,cW,cH);
+  }else if(weatherMode==='storm'){
+    cityCtx.fillStyle='rgba(0,0,30,0.4)';cityCtx.fillRect(0,0,cW,cH);
+    if(Math.random()<.02){
+      const lx=Math.random()*cW;
+      cityCtx.beginPath();cityCtx.moveTo(lx,0);cityCtx.lineTo(lx+20,cH*.3);cityCtx.lineTo(lx-10,cH*.6);
+      cityCtx.strokeStyle='rgba(200,220,255,0.9)';cityCtx.lineWidth=2;cityCtx.stroke();
+    }
+    for(let i=0;i<60;i++){
+      const rx=(timeOffset*4+i*63)%cW,ry=(timeOffset*10+i*37)%cH;
+      cityCtx.beginPath();cityCtx.moveTo(rx,ry);cityCtx.lineTo(rx-3,ry+10);
+      cityCtx.strokeStyle='rgba(150,200,255,0.5)';cityCtx.lineWidth=1.5;cityCtx.stroke();
+    }
+  }
+  timeOffset++;requestAnimationFrame(drawCity);
+}
+drawCity();
+
+// ===== LAUNCH =====
+function launchApp(){
+  document.getElementById('landing').classList.add('fadeout');
+  setTimeout(()=>{document.getElementById('landing').style.display='none';document.getElementById('app').classList.add('visible');},1200);
+}
+
+// ===== DAY CYCLE =====
+function updateDayCycle(v){
+  const mins=parseInt(v);const h=Math.floor(mins/60);const m=mins%60;
+  document.getElementById('cityTime').textContent=String(h).padStart(2,'0')+':'+String(m).padStart(2,'0');
+  const dn=document.getElementById('dayNight');
+  let bg;
+  if(mins<360)bg='rgba(0,0,30,0.8)';
+  else if(mins<480)bg='rgba(30,60,80,0.4)';
+  else if(mins<720)bg='rgba(30,100,150,0.15)';
+  else if(mins<900)bg='transparent';
+  else if(mins<1080)bg='rgba(200,80,20,0.2)';
+  else if(mins<1200)bg='rgba(20,20,60,0.4)';
+  else bg='rgba(0,0,30,0.8)';
+  dn.style.background=bg;
+}
+
+// ===== TABS =====
+function switchTab(name,el){
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));el.classList.add('active');
+  document.querySelectorAll('.view-page').forEach(p=>p.classList.remove('active'));
+  if(name!=='city'){const vp=document.getElementById('view-'+name);if(vp){vp.classList.add('active');renderView(name);}}
+}
+function renderView(n){
+  if(n==='metro')renderMetro();if(n==='traffic')renderTraffic();
+  if(n==='analytics')renderAnalytics();if(n==='timeline')renderTimeline();if(n==='future')renderFuture();
+}
+
+function renderMetro(){
+  document.getElementById('metroContent').innerHTML=`
+    <h2 style="font-family:'Orbitron',sans-serif;font-size:20px;color:#00f5ff;letter-spacing:4px;margin-bottom:20px">METRO DIGITAL TWIN</h2>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px">
+      ${['847K','67','99.1%','₹18','99.2%','67 TOTAL'].map((v,i)=>`<div style="background:rgba(0,245,255,0.04);border:1px solid rgba(0,245,255,0.2);padding:10px 12px;"><div style="font-family:'Share Tech Mono',monospace;font-size:20px;color:#00f5ff">${v}</div><div style="font-size:9px;letter-spacing:2px;color:#5a7a9a;margin-top:3px">${['DAILY RIDERS','TRAINS LIVE','ON-TIME','AVG FARE','FLEET HEALTH','STATIONS'][i]}</div></div>`).join('')}
+    </div>
+    ${[
+      {name:'RED LINE',color:'#ff4444',route:'MIYAPUR ↔ LB NAGAR',stations:28,status:'ON TIME',trains:22},
+      {name:'BLUE LINE',color:'#4466ff',route:'NAGOLE ↔ RAIDURG',stations:27,status:'+4 MIN DELAY',trains:21},
+      {name:'GREEN LINE',color:'#00cc44',route:'JUBILEE HILLS ↔ METTUGUDA',stations:12,status:'ON TIME',trains:8},
+    ].map(l=>`
+      <div style="background:rgba(0,245,255,0.03);border:1px solid rgba(0,245,255,0.1);padding:14px;margin-bottom:10px">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+          <span style="font-family:'Orbitron',sans-serif;font-size:12px;color:${l.color};letter-spacing:2px;font-weight:700">${l.name}</span>
+          <span style="font-size:10px;color:${l.status==='ON TIME'?'#00ff88':'#ff8800'};margin-left:auto;letter-spacing:2px">${l.status}</span>
+          <span style="font-size:10px;color:#5a7a9a">${l.trains} TRAINS</span>
+        </div>
+        <div style="font-size:11px;color:#c8e6ff;margin-bottom:8px">${l.route} · ${l.stations} STATIONS</div>
+        <div style="display:flex;align-items:center;height:12px">
+          ${Array.from({length:l.stations}).map((_,i)=>`${i>0?`<div style="flex:1;height:2px;background:${l.color}44"></div>`:''}
+          <div style="width:6px;height:6px;border-radius:50%;background:${l.color};flex-shrink:0"></div>`).join('')}
+        </div>
+      </div>
+    `).join('')}
+  `;
+}
+
+function renderTraffic(){
+  const zones=[
+    {name:'Tank Bund Road',d:92,color:'#ff3333',v:1240},{name:'Outer Ring Road (N)',d:76,color:'#ff7700',v:890},
+    {name:'Jubilee Hills',d:58,color:'#ffcc00',v:620},{name:'Banjara Hills',d:51,color:'#ffcc00',v:550},
+    {name:'HITEC City Road',d:44,color:'#44ff88',v:410},{name:'Gachibowli',d:34,color:'#00ff88',v:280},
+    {name:'Miyapur',d:28,color:'#00ff88',v:210},{name:'Airport Expressway',d:22,color:'#00ff88',v:180},
+  ];
+  document.getElementById('trafficContent').innerHTML=`
+    <h2 style="font-family:'Orbitron',sans-serif;font-size:20px;color:#00f5ff;letter-spacing:4px;margin-bottom:20px">TRAFFIC INTELLIGENCE</h2>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:24px">
+      ${['78%','1,847','23 MIN','4 ZONES'].map((v,i)=>`<div style="background:rgba(0,245,255,0.04);border:1px solid rgba(0,245,255,0.2);padding:10px 12px"><div style="font-family:'Share Tech Mono',monospace;font-size:20px;color:${i===0?'#ff6b35':'#00f5ff'}">${v}</div><div style="font-size:9px;letter-spacing:2px;color:#5a7a9a;margin-top:3px">${['ROAD LOAD','VEHICLES LIVE','AVG DELAY','CONGESTION ZONES'][i]}</div></div>`).join('')}
+    </div>
+    ${zones.map(z=>`
+      <div style="display:flex;align-items:center;gap:12px;padding:10px 14px;background:rgba(0,245,255,0.03);border:1px solid rgba(0,245,255,0.08);margin-bottom:6px">
+        <div style="width:10px;height:10px;border-radius:50%;background:${z.color};flex-shrink:0;box-shadow:0 0 8px ${z.color}"></div>
+        <div style="min-width:180px;font-size:12px;color:#c8e6ff;letter-spacing:1px">${z.name}</div>
+        <div style="flex:1;height:6px;background:rgba(255,255,255,0.05);border-radius:3px;overflow:hidden"><div style="width:${z.d}%;height:100%;background:${z.color};border-radius:3px"></div></div>
+        <div style="font-family:'Share Tech Mono',monospace;font-size:13px;color:${z.color};min-width:40px;text-align:right">${z.d}%</div>
+        <div style="font-size:11px;color:#5a7a9a;min-width:80px">${z.v.toLocaleString()} vehicles</div>
+      </div>
+    `).join('')}
+    <div style="margin-top:16px;padding:14px;background:rgba(255,107,53,0.07);border:1px solid rgba(255,107,53,0.2)">
+      <div style="font-size:10px;letter-spacing:2px;color:#ff6b35;margin-bottom:6px">⚠ PEAK HOUR ALERT</div>
+      <div style="font-size:11px;color:#5a7a9a;line-height:1.6">Evening peak expected 6:00PM–8:30PM. IPL match at Rajiv Gandhi Stadium will cause additional surge on Tank Bund, SD Road, and MG Road. Alternate routes recommended via PVNR Expressway.</div>
+    </div>
+  `;
+}
+
+function renderAnalytics(){
+  document.getElementById('analyticsContent').innerHTML=`
+    <h2 style="font-family:'Orbitron',sans-serif;font-size:20px;color:#00f5ff;letter-spacing:4px;margin-bottom:20px">CITY ANALYTICS</h2>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+      <div style="background:rgba(0,245,255,0.03);border:1px solid rgba(0,245,255,0.2);padding:16px">
+        <div style="font-size:11px;letter-spacing:2px;color:#00f5ff;margin-bottom:12px;font-weight:600">POPULATION GROWTH (M)</div>
+        <div style="display:flex;align-items:flex-end;gap:8px;height:80px" id="popChart"></div>
+        <div style="display:flex;justify-content:space-between;margin-top:24px;font-size:8px;letter-spacing:1px;color:#5a7a9a"><span>2000</span><span>2005</span><span>2010</span><span>2015</span><span>2020</span><span>2025</span></div>
+      </div>
+      <div style="background:rgba(0,245,255,0.03);border:1px solid rgba(0,245,255,0.2);padding:16px">
+        <div style="font-size:11px;letter-spacing:2px;color:#a855f7;margin-bottom:12px;font-weight:600">METRO RIDERSHIP (K/DAY)</div>
+        <div style="display:flex;align-items:flex-end;gap:8px;height:80px" id="metroChart"></div>
+        <div style="display:flex;justify-content:space-between;margin-top:24px;font-size:8px;letter-spacing:1px;color:#5a7a9a"><span>JAN</span><span>FEB</span><span>MAR</span><span>APR</span><span>MAY</span><span>JUN</span></div>
+      </div>
+      <div style="background:rgba(0,245,255,0.03);border:1px solid rgba(0,245,255,0.2);padding:16px">
+        <div style="font-size:11px;letter-spacing:2px;color:#ff6b35;margin-bottom:12px;font-weight:600">AQI TREND (7 DAYS)</div>
+        <div style="display:flex;align-items:flex-end;gap:8px;height:80px" id="aqiChart"></div>
+        <div style="display:flex;justify-content:space-between;margin-top:24px;font-size:8px;letter-spacing:1px;color:#5a7a9a"><span>MON</span><span>TUE</span><span>WED</span><span>THU</span><span>FRI</span><span>SAT</span><span>SUN</span></div>
+      </div>
+      <div style="background:rgba(0,245,255,0.03);border:1px solid rgba(0,245,255,0.2);padding:16px">
+        <div style="font-size:11px;letter-spacing:2px;color:#00ff88;margin-bottom:12px;font-weight:600">ENERGY CONSUMPTION (GWh)</div>
+        <div style="display:flex;align-items:flex-end;gap:8px;height:80px" id="energyChart"></div>
+        <div style="display:flex;justify-content:space-between;margin-top:24px;font-size:8px;letter-spacing:1px;color:#5a7a9a"><span>Q1</span><span>Q2</span><span>Q3</span><span>Q4</span><span>Q1</span><span>Q2</span></div>
+      </div>
+    </div>
+  `;
+  function makeChart(id,vals,color){
+    const el=document.getElementById(id);if(!el)return;
+    el.innerHTML=vals.map((v,i)=>`<div style="flex:1;background:${color}22;border-top:2px solid ${color};height:${v}%;position:relative;transition:height 1s ${i*.08}s ease"><div style="position:absolute;bottom:calc(100%+3px);left:50%;transform:translateX(-50%);font-family:'Share Tech Mono',monospace;font-size:8px;color:${color};white-space:nowrap">${v}</div></div>`).join('');
+  }
+  setTimeout(()=>{
+    makeChart('popChart',[54,62,68,74,80,91],'#00f5ff');
+    makeChart('metroChart',[62,68,71,76,82,85],'#a855f7');
+    makeChart('aqiChart',[45,48,62,58,75,72,55],'#ff6b35');
+    makeChart('energyChart',[72,68,74,80,77,82],'#00ff88');
+  },100);
+}
+
+function renderTimeline(){
+  const eras=[
+    {year:'1591',title:'Qutb Shahi Era',desc:'Mohammed Quli Qutb Shah founds Hyderabad. Charminar constructed. City established on Musi riverbanks with Persian influence.',pop:'~50K',area:'12 sq km',color:'#ffd700'},
+    {year:'1724',title:'Asaf Jahi Dynasty',desc:'Nizam Ul Mulk establishes the Asaf Jahi dynasty. Hyderabad becomes seat of the Nizams, one of the richest princely states.',pop:'~200K',area:'40 sq km',color:'#ff8800'},
+    {year:'1948',title:'Indian Integration',desc:'Operation Polo integrates Hyderabad into Indian Union. City modernizes under democratic governance. Population surges.',pop:'~800K',area:'80 sq km',color:'#ff4488'},
+    {year:'1991',title:'Tech Revolution',desc:'Economic liberalization. Hyderabad emerges as IT hub. HITEC City planned. Microsoft, Infosys establish presence.',pop:'~4M',area:'200 sq km',color:'#00f5ff'},
+    {year:'2014',title:'Telangana State',desc:'New state of Telangana formed with Hyderabad as capital. Massive infrastructure development. Metro Rail Phase 1.',pop:'~7.7M',area:'450 sq km',color:'#a855f7'},
+    {year:'2026',title:'Digital Twin Era',desc:'HYD NEXUS launches. Smart city infrastructure covers 98% of metro area. AI-driven traffic, utilities, and emergency response.',pop:'~10.1M',area:'650 sq km',color:'#00ff88'},
+    {year:'2035',title:'Future Vision',desc:'Hyperloop to Bengaluru operational. Vertical gardens district. 100% renewable energy. Population estimated 14 million.',pop:'~14M',area:'800 sq km',color:'#7c3aed'},
+  ];
+  document.getElementById('timelineContent').innerHTML=`
+    <h2 style="font-family:'Orbitron',sans-serif;font-size:20px;color:#00f5ff;letter-spacing:4px;margin-bottom:24px">CITY GROWTH TIMELINE</h2>
+    <div style="position:relative;padding-left:40px">
+      <div style="position:absolute;left:16px;top:0;bottom:0;width:1px;background:linear-gradient(to bottom,transparent,#00f5ff,transparent);opacity:.3"></div>
+      ${eras.map(e=>`
+        <div style="position:relative;margin-bottom:20px">
+          <div style="position:absolute;left:-32px;top:16px;width:10px;height:10px;border-radius:50%;background:${e.color};box-shadow:0 0 10px ${e.color}"></div>
+          <div style="background:rgba(0,245,255,0.03);border:1px solid ${e.color}44;padding:14px 16px;border-left:2px solid ${e.color}">
+            <div style="display:flex;align-items:baseline;gap:12px;margin-bottom:6px">
+              <span style="font-family:'Orbitron',sans-serif;font-size:16px;font-weight:700;color:${e.color}">${e.year}</span>
+              <span style="font-size:11px;letter-spacing:2px;color:#c8e6ff;font-weight:600">${e.title}</span>
+            </div>
+            <div style="font-size:10px;color:#5a7a9a;line-height:1.6;margin-bottom:8px">${e.desc}</div>
+            <div style="display:flex;gap:16px">
+              <div><span style="font-family:'Share Tech Mono',monospace;font-size:12px;color:${e.color}">${e.pop}</span><span style="font-size:8px;letter-spacing:1px;color:#5a7a9a;margin-left:4px">POPULATION</span></div>
+              <div><span style="font-family:'Share Tech Mono',monospace;font-size:12px;color:${e.color}">${e.area}</span><span style="font-size:8px;letter-spacing:1px;color:#5a7a9a;margin-left:4px">AREA</span></div>
+            </div>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+function renderFuture(){
+  const sims=[
+    {name:'HYPERLOOP NETWORK',desc:'Simulate adding Hyderabad–Bengaluru hyperloop. Reduces intercity travel from 7hr to 45min. Projects 2.3M additional commuters.',impact:'+12% GDP contrib',color:'#7c3aed'},
+    {name:'NEW METRO PHASE III',desc:'Extend Blue Line to Financial District, add Fab City branch. 18 new stations. Estimated 240K additional daily riders.',impact:'+28% metro coverage',color:'#4488ff'},
+    {name:'VERTICAL FARM DISTRICT',desc:'Convert 40 hectares in Nacharam to urban farming. Feeds 800K residents locally. Reduces food-miles by 65%.',impact:'-42% food imports',color:'#00cc44'},
+    {name:'SMART TRAFFIC AI',desc:'Deploy city-wide AI traffic management across 2,400 intersections. Predictive signal control reduces average commute time.',impact:'-31% avg commute',color:'#00f5ff'},
+    {name:'RENEWABLE GRID 2030',desc:'100% renewable energy by 2030 via 4GW solar farm near Tandur, 800MW wind capacity, and city-wide smart grid.',impact:'Net zero carbon',color:'#ffd700'},
+    {name:'FLOOD RESILIENCE PLAN',desc:'Build 18 retention ponds and upgrade storm drains across 120km. Protect 2.1M residents in flood-prone zones.',impact:'-89% flood damage',color:'#ff6b35'},
+  ];
+  document.getElementById('futureContent').innerHTML=`
+    <h2 style="font-family:'Orbitron',sans-serif;font-size:20px;color:#00f5ff;letter-spacing:4px;margin-bottom:8px">FUTURE CITY SIMULATOR</h2>
+    <p style="font-size:11px;color:#5a7a9a;margin-bottom:20px">Simulate proposed urban interventions and visualize projected impact on city systems.</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      ${sims.map(s=>`
+        <div class="sim-card" onclick="runSim('${s.name}','${s.color}')">
+          <div class="sim-name" style="color:${s.color}">${s.name}</div>
+          <div class="sim-desc">${s.desc}</div>
+          <div class="sim-impact" style="color:${s.color}99">PROJECTED IMPACT: ${s.impact}</div>
+        </div>
+      `).join('')}
+    </div>
+    <div id="simResult" style="margin-top:16px;display:none"></div>
+  `;
+}
+
+function runSim(name,color){
+  const r=document.getElementById('simResult');r.style.display='block';
+  r.innerHTML=`<div style="background:rgba(124,58,237,0.1);border:1px solid rgba(124,58,237,0.4);padding:16px"><div style="font-size:10px;letter-spacing:2px;color:#a78bfa;margin-bottom:8px">⬡ SIMULATION RUNNING: ${name}</div><div style="font-size:11px;color:#5a7a9a;line-height:1.8">▸ Analyzing current infrastructure baseline...<br>▸ Computing ripple effects across 47 city systems...<br>▸ Projecting 10-year socioeconomic impact...<br><span style="color:#a78bfa">▸ SIMULATION COMPLETE — See metrics above for projected outcomes.</span></div></div>`;
+}
+
+// ===== LANDMARK MODAL =====
+const landmarkData={
+  charminar:{name:'CHARMINAR',color:'#ffd700',s1:'1591',s2:'56M',s3:'56m',s1l:'BUILT',s2l:'VISITORS/YR',s3l:'HEIGHT',desc:'The Charminar is a monument and mosque constructed in 1591. Its name means "four minarets." Commissioned by Muhammad Quli Qutb Shah to commemorate the end of a deadly plague, it stands at the heart of the old city and is Hyderabad\'s most iconic landmark. Each minaret has 149 winding steps.'},
+  hitec:{name:'HITEC CITY',color:'#00f5ff',s1:'1998',s2:'~250K',s3:'700+',s1l:'ESTABLISHED',s2l:'IT EMPLOYEES',s3l:'COMPANIES',desc:'Hyderabad Information Technology and Engineering Consultancy City spans over 3,600 acres. Home to Google, Microsoft, Amazon, Facebook, Apple, and 700+ global tech firms. Contributing over ₹1.2L crore annually to the Telangana economy.'},
+  hussainsagar:{name:'HUSSAIN SAGAR',color:'#4488ff',s1:'1562',s2:'5.7km²',s3:'32.5m',s1l:'BUILT',s2l:'LAKE AREA',s3l:'MAX DEPTH',desc:'Built by Ibrahim Quli Qutb Shah in 1562. One of the largest man-made lakes in India. The giant Buddha statue on the central island is 18 meters tall and weighs 450 tonnes, transported by barge in 1992. The lake connects the twin cities of Hyderabad and Secunderabad.'},
+  golconda:{name:'GOLCONDA FORT',color:'#ff6b35',s1:'13th C',s2:'UNESCO',s3:'120m',s1l:'ORIGIN',s2l:'HERITAGE',s3l:'ELEVATION',desc:'Golconda Fort dates to the 13th century Kakatiya dynasty. It was the citadel of the Qutb Shahi kings and later the Mughals. Famous for its unique acoustic design — a hand clap at the main gate can be heard at the top, 1km away. Once held the Koh-i-Noor diamond.'},
+  secunderabad:{name:'SECUNDERABAD',color:'#a855f7',s1:'1806',s2:'~3.5M',s3:'120km²',s1l:'FOUNDED',s2l:'POPULATION',s3l:'AREA',desc:'Known as the "Twin City" of Hyderabad, Secunderabad was established as a British cantonment in 1806. It houses one of India\'s busiest railway stations and is a major administrative, commercial, and military hub in the region.'},
+  airport:{name:'RGIA AIRPORT',color:'#00ff88',s1:'2008',s2:'24M',s3:'5.5km²',s1l:'OPENED',s2l:'ANNUAL PAX',s3l:'TERMINAL AREA',desc:'Rajiv Gandhi International Airport opened in 2008 as one of India\'s most modern airports. Handling 480+ daily flights, it\'s a major hub for both domestic and international aviation. Ranked consistently among Asia\'s best airports by Skytrax.'},
+  gachibowli:{name:'GACHIBOWLI',color:'#ff4488',s1:'2003',s2:'120K',s3:'GMC STADIUM',s1l:'IT HUB SINCE',s2l:'WORKERS DAILY',s3l:'SPORTS ANCHOR',desc:'Gachibowli is a major IT and sports hub in western Hyderabad. Home to major IT parks, the GMC Balayogi Athletic Stadium, and DY Patil Cricket Stadium. It hosted several 2002 National Games and Asian Games trials. The area is now one of Hyderabad\'s fastest-growing corridors.'},
+};
+
+function openLandmark(id){
+  const d=landmarkData[id];if(!d)return;
+  document.getElementById('lmDot').style.background=d.color;
+  document.getElementById('lmName').textContent=d.name;
+  document.getElementById('lmS1').textContent=d.s1;
+  document.getElementById('lmS2').textContent=d.s2;
+  document.getElementById('lmS3').textContent=d.s3;
+  document.getElementById('lmDesc').textContent=d.desc;
+  document.getElementById('lmModal').classList.add('open');
+  renderLandmarkScene(d);
+}
+
+function closeLandmark(){document.getElementById('lmModal').classList.remove('open');}
+
+function renderLandmarkScene(d){
+  const lc=document.getElementById('lmCanvas');const lctx=lc.getContext('2d');
+  lc.width=340;lc.height=120;let lt=0;
+  function drawScene(){
+    lctx.clearRect(0,0,340,120);lctx.fillStyle='#020c18';lctx.fillRect(0,0,340,120);
+    const r=parseInt(d.color.slice(1,3),16),g=parseInt(d.color.slice(3,5),16),b=parseInt(d.color.slice(5,7),16);
+    const hg=lctx.createLinearGradient(0,60,0,120);hg.addColorStop(0,`rgba(${r},${g},${b},0.15)`);hg.addColorStop(1,'transparent');
+    lctx.fillStyle=hg;lctx.fillRect(0,0,340,120);
+    for(let i=0;i<20;i++){
+      const bx=i*18+Math.sin(lt*.01+i)*3,bh=20+Math.sin(i*1.2)*15;
+      lctx.fillStyle='rgba(20,40,60,0.8)';lctx.fillRect(bx,120-bh,14,bh);
+      if(Math.sin(lt*.05+i*2)>.3){lctx.fillStyle=`rgba(${r},${g},${b},0.6)`;lctx.fillRect(bx+3,120-bh+5,3,3);}
+    }
+    lctx.beginPath();lctx.arc(170,50,8,0,Math.PI*2);lctx.fillStyle=d.color;lctx.fill();
+    lctx.beginPath();lctx.arc(170,50,12+Math.sin(lt*.08)*4,0,Math.PI*2);
+    lctx.strokeStyle=d.color;lctx.lineWidth=.8;lctx.globalAlpha=.4;lctx.stroke();lctx.globalAlpha=1;
+    lctx.font='700 10px Orbitron,sans-serif';lctx.fillStyle=d.color;lctx.textAlign='center';lctx.fillText(d.name,170,75);
+    lt++;if(document.getElementById('lmModal').classList.contains('open'))requestAnimationFrame(drawScene);
+  }
+  drawScene();
+}
+
+// ===== CONTROLS =====
+function setWeather(mode,btn){
+  weatherMode=mode;
+  document.querySelectorAll('#leftPanel .ctrl-btn').forEach(b=>{if(['CLEAR','RAIN','FOG','STORM'].includes(b.textContent))b.classList.remove('active');});
+  btn.classList.add('active');
+  document.getElementById('wtCond').textContent={clear:'PARTLY CLOUDY',rain:'HEAVY RAIN',fog:'DENSE FOG',storm:'THUNDERSTORM'}[mode];
+  document.getElementById('wtTemp').textContent={clear:'34°C',rain:'26°C',fog:'22°C',storm:'20°C'}[mode];
+}
+function toggleLayer(name,btn){layers[name]=!layers[name];btn.classList.toggle('active',layers[name]);}
+function setView(mode,btn){document.querySelectorAll('#bottomBar .ctrl-btn').forEach(b=>{if(['AERIAL','DRONE','STREET'].includes(b.textContent))b.classList.remove('active');});btn.classList.add('active');}
+
+// ===== AI =====
+function toggleAI(){
+  const p=document.getElementById('aiPanel');const open=p.classList.toggle('open');
+  document.getElementById('aiToggle').style.display=open?'none':'block';
+}
+const aiResponses={
+  food:'Famous food hubs in Hyderabad:\n\n▸ OLD CITY / CHARMINAR — Haleem, Biryani, Kebabs at Paradise, Shah Ghouse, Hotel Shadab\n▸ BANJARA HILLS — Upscale cafes, fusion restaurants, rooftop dining\n▸ JUBILEE HILLS — International cuisine belt, craft breweries\n▸ GACHIBOWLI — IT crowd cafes, quick service\n\nMust-try: Hyderabadi Dum Biryani — Nampally area is considered the origin.',
+  traffic:'CURRENT TRAFFIC STATUS:\n\n🔴 Tank Bund Road — 92% congestion (SEVERE)\n🟠 Outer Ring Road North — 76% (HIGH)\n🟡 Jubilee Hills — 58% (MODERATE)\n🟢 Gachibowli — 34% (CLEAR)\n🟢 Airport Expressway — 22% (CLEAR)\n\nIPL match tonight will surge Tank Bund + SD Road from 6PM. Recommend PVNR Expressway alternate.',
+  charminar:'CHARMINAR — Built 1591\n\nCommissioned by Sultan Mohammed Quli Qutb Shah to commemorate the end of a devastating plague. The four minarets each rise 56 meters. Each minaret has 149 winding steps.\n\nThe structure contains a mosque on its top floor, still in active use. It\'s the beating heart of the old city.',
+  tech:'IT & TECH HUBS in Hyderabad:\n\n▸ HITEC CITY — Google, Microsoft, Amazon, Apple\n▸ FINANCIAL DISTRICT — Deloitte, KPMG, JP Morgan\n▸ GACHIBOWLI — HighRadius, TSREDCO, gaming companies\n▸ MADHAPUR — Startups, incubators\n▸ MANIKONDA — Emerging corridor\n\nHyderabad is India\'s 2nd largest IT hub. ~₹1.6L Cr annual IT exports.',
+};
+function askAI(q){
+  addAIMsg(q,'user');
+  const lower=q.toLowerCase();
+  let resp='I am analyzing city data for that query. Hyderabad\'s real-time systems are processing your request across 47 integrated modules...';
+  if(lower.includes('food')||lower.includes('eat')||lower.includes('restaurant'))resp=aiResponses.food;
+  else if(lower.includes('traffic')||lower.includes('congestion'))resp=aiResponses.traffic;
+  else if(lower.includes('charminar'))resp=aiResponses.charminar;
+  else if(lower.includes('it hub')||lower.includes('tech')||lower.includes('hitec'))resp=aiResponses.tech;
+  setTimeout(()=>addAIMsg(resp,'bot'),600);
+}
+function sendAI(){const inp=document.getElementById('aiInput');if(!inp.value.trim())return;askAI(inp.value.trim());inp.value='';}
+function addAIMsg(text,role){
+  const msgs=document.getElementById('aiMessages');const div=document.createElement('div');
+  div.className=`ai-msg ${role}`;div.style.whiteSpace='pre-wrap';div.textContent=text;
+  msgs.appendChild(div);msgs.scrollTop=msgs.scrollHeight;
+}
+
+// ===== LIVE CLOCK =====
+function updateClock(){
+  const now=new Date();const ist=new Date(now.getTime()+(5.5*3600000));
+  const h=String(ist.getUTCHours()).padStart(2,'0');
+  const m=String(ist.getUTCMinutes()).padStart(2,'0');
+  const s=String(ist.getUTCSeconds()).padStart(2,'0');
+  document.getElementById('tbtime').textContent=`${h}:${m}:${s}`;
+  const base=10147243;const delta=Math.floor(Math.sin(Date.now()*.001)*50);
+  document.getElementById('tbpop').textContent=(base+delta).toLocaleString();
+}
+setInterval(updateClock,1000);updateClock();
+</script>
+</body>
+</html>
